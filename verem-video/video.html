@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>VEREM · VERCHAIN — institucional</title>
+<style>
+  :root{
+    --bg:#040A14; --ink:#EEF4FF; --mute:#9DB0CC;
+    --green:#3FB56A; --green-d:#2E8F4E; --blue:#2F62E8; --cyan:#4FC3F7;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1080px;height:1920px;overflow:hidden;background:var(--bg)}
+  body{font-family:"Inter Display","Inter",sans-serif;color:var(--ink);position:relative}
+  canvas#net{position:absolute;inset:0}
+  .glow{position:absolute;inset:0;
+    background:
+      radial-gradient(900px 700px at 20% 12%, rgba(63,181,106,.20), transparent 65%),
+      radial-gradient(900px 800px at 85% 88%, rgba(47,98,232,.26), transparent 65%)}
+  .vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.55) 100%)}
+  .grid{position:absolute;left:-200px;right:-200px;bottom:-80px;height:760px;
+    background-image:linear-gradient(rgba(79,195,247,.16) 2px,transparent 2px),linear-gradient(90deg,rgba(79,195,247,.16) 2px,transparent 2px);
+    background-size:120px 120px;transform:perspective(900px) rotateX(64deg);transform-origin:50% 100%;
+    -webkit-mask-image:linear-gradient(transparent,#000 70%);mask-image:linear-gradient(transparent,#000 70%);
+    animation:gridmove 45s linear both}
+  @keyframes gridmove{to{background-position:0 1080px}}
+
+  .scene{position:absolute;inset:0;padding:300px 84px 460px;display:flex;flex-direction:column;justify-content:center;
+    opacity:0;animation:scene var(--d) linear both;animation-delay:var(--s)}
+  @keyframes scene{0%{opacity:0}4%{opacity:1}94%{opacity:1}100%{opacity:0}}
+  .last{animation-name:sceneLast}
+  @keyframes sceneLast{0%{opacity:0}6%{opacity:1}100%{opacity:1}}
+
+  .a{opacity:0;animation:up .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--s) + var(--t,0s))}
+  @keyframes up{from{opacity:0;transform:translateY(46px);filter:blur(10px)}to{opacity:1;transform:none;filter:blur(0)}}
+  .pop{opacity:0;animation:pop 1s cubic-bezier(.2,.9,.2,1) both;animation-delay:calc(var(--s) + var(--t,0s))}
+  @keyframes pop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+
+  .kicker{font:600 30px/1 "Inter",sans-serif;letter-spacing:.32em;text-transform:uppercase;color:var(--green);margin-bottom:34px}
+  .kicker.b{color:var(--cyan)}
+  h1{font-weight:700;font-size:92px;line-height:1.04;letter-spacing:-.025em}
+  h2{font-weight:700;font-size:76px;line-height:1.06;letter-spacing:-.02em}
+  .grad{background:linear-gradient(100deg,var(--green) 0%,var(--cyan) 55%,var(--blue) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  p.lead{font:400 42px/1.32 "Inter",sans-serif;color:var(--mute);margin-top:34px}
+  p.lead b{color:var(--ink);font-weight:600}
+  .center{align-items:center;text-align:center}
+
+  /* scene 1 gem */
+  .gem{width:520px;height:520px;margin:0 auto 70px}
+  .gem path,.gem polygon,.gem line{fill:none;stroke:url(#gg);stroke-width:5;stroke-linejoin:round;stroke-linecap:round;
+    stroke-dasharray:1;stroke-dashoffset:1;animation:draw 2.2s ease-out both;animation-delay:calc(var(--s) + var(--t,0s))}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  .gem .fill{stroke:none;fill:url(#gf);opacity:0;animation:fadein 1.6s ease both;animation-delay:calc(var(--s) + 1.6s)}
+  @keyframes fadein{to{opacity:1}}
+  .gemwrap{animation:float 6s ease-in-out both;animation-delay:var(--s)}
+  @keyframes float{0%{transform:translateY(14px) scale(.97)}100%{transform:translateY(-14px) scale(1.03)}}
+
+  /* logos */
+  .logo{width:230px;height:230px;border-radius:52px;overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.12),0 30px 90px rgba(63,181,106,.45);margin-bottom:54px}
+  .logo img{width:100%;height:100%;object-fit:cover;transform:scale(1.14)}
+  .logo.vc{box-shadow:0 0 0 2px rgba(255,255,255,.12),0 30px 90px rgba(47,98,232,.5)}
+  .banner{width:100%;border-radius:36px;overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.14),0 40px 120px rgba(47,98,232,.5);margin-bottom:60px;line-height:0}
+  .banner img{width:100%;display:block;transform:scale(1.02)}
+
+  .chips{display:flex;flex-direction:column;gap:22px;margin-top:54px}
+  .chip{display:flex;align-items:center;gap:26px;padding:28px 34px;border-radius:26px;background:rgba(255,255,255,.05);
+    border:2px solid rgba(255,255,255,.10);font:600 44px/1 "Inter",sans-serif}
+  .chip i{width:18px;height:18px;border-radius:50%;background:var(--green);box-shadow:0 0 24px var(--green);flex:none}
+  .b .chip i, .chip.b i{background:var(--cyan);box-shadow:0 0 24px var(--cyan)}
+  .chip small{margin-left:auto;font:500 30px/1 "Inter",sans-serif;color:var(--mute);letter-spacing:.04em}
+
+  /* numbers */
+  .stat{display:flex;align-items:center;gap:48px;padding:50px 46px;border-radius:36px;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.10);margin-top:34px}
+  .stat .n{font-weight:800;font-size:150px;line-height:.9;letter-spacing:-.04em;font-variant-numeric:tabular-nums;min-width:400px}
+  .stat .l{font:500 38px/1.25 "Inter",sans-serif;color:var(--mute)}
+  .stat .l b{display:block;color:var(--ink);font-weight:600;font-size:44px;margin-bottom:8px}
+  .bar{height:16px;border-radius:8px;background:rgba(255,255,255,.10);margin-top:22px;overflow:hidden;width:300px}
+  .bar u{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--cyan))}
+  .note{font:500 30px/1.3 "Inter",sans-serif;color:var(--mute);margin-top:40px;letter-spacing:.02em}
+
+  /* sport */
+  .cards{display:flex;flex-direction:column;gap:30px;margin-top:60px}
+  .card{padding:54px 50px;border-radius:36px;background:linear-gradient(135deg,rgba(63,181,106,.16),rgba(47,98,232,.16));
+    border:2px solid rgba(255,255,255,.14)}
+  .card span{display:block;font:600 28px/1 "Inter",sans-serif;letter-spacing:.3em;text-transform:uppercase;color:var(--cyan);margin-bottom:20px}
+  .card strong{font-weight:800;font-size:84px;letter-spacing:-.01em;text-transform:uppercase}
+
+  /* end */
+  .pair{display:flex;gap:44px;justify-content:center;margin-bottom:64px}
+  .pair .logo{margin:0}
+  .handles{font:600 40px/1.5 "Inter",sans-serif;color:var(--ink);margin-top:50px}
+  .handles span{color:var(--mute);margin:0 14px}
+  .disc{position:absolute;left:84px;right:84px;bottom:470px;text-align:center;font:500 28px/1.35 "Inter",sans-serif;color:var(--mute)}
+
+  /* captions */
+  #cap{position:absolute;left:70px;right:70px;bottom:300px;text-align:center;font:600 40px/1.3 "Inter",sans-serif;color:#fff;
+    text-shadow:0 2px 18px rgba(0,0,0,.9)}
+  #cap span{background:rgba(4,10,20,.72);padding:8px 18px;border-radius:12px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  body.nocap #cap{display:none}
+  .progress{position:absolute;left:0;bottom:0;height:8px;background:linear-gradient(90deg,var(--green),var(--blue));width:0}
+</style>
+</head>
+<body>
+<canvas id="net" width="1080" height="1920"></canvas>
+<div class="glow"></div>
+<div class="grid"></div>
+<div class="vignette"></div>
+
+<!-- 1 · Gancho -->
+<section class="scene center" style="--s:0s;--d:6.5s">
+  <div class="gemwrap">
+  <svg class="gem" viewBox="0 0 400 400">
+    <defs>
+      <linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6BE39A"/><stop offset="1" stop-color="#2F62E8"/></linearGradient>
+      <linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(63,181,106,.45)"/><stop offset="1" stop-color="rgba(47,98,232,.10)"/></linearGradient>
+    </defs>
+    <polygon class="fill" points="120,60 280,60 360,150 200,350 40,150"/>
+    <polygon pathLength="1" points="120,60 280,60 360,150 200,350 40,150"/>
+    <line pathLength="1" style="--t:.3s" x1="40" y1="150" x2="360" y2="150"/>
+    <path pathLength="1" style="--t:.5s" d="M120 60 L150 150 L200 350 L250 150 L280 60"/>
+    <path pathLength="1" style="--t:.8s" d="M150 150 L200 60 L250 150"/>
+  </svg>
+  </div>
+  <h1 class="a" style="--t:.9s">E se uma esmeralda real existisse também <span class="grad">na blockchain?</span></h1>
+</section>
+
+<!-- 2 · VEREM -->
+<section class="scene" style="--s:6.5s;--d:10s">
+  <div class="logo pop"><img src="assets/verem_avatar.png" alt=""></div>
+  <div class="kicker a" style="--t:.3s">Real World Assets</div>
+  <h2 class="a" style="--t:.5s">VEREM conecta <span class="grad">esmeraldas reais</span> ao universo cripto.</h2>
+  <div class="chips">
+    <div class="chip a" style="--t:4.6s"><i></i>Certificação</div>
+    <div class="chip a" style="--t:5.5s"><i></i>Transparência</div>
+    <div class="chip a" style="--t:6.4s"><i></i>Rastreabilidade</div>
+  </div>
+</section>
+
+<!-- 3 · Números -->
+<section class="scene" style="--s:16.5s;--d:7.5s">
+  <div class="kicker a">Segundo a equipe</div>
+  <h2 class="a" style="--t:.2s">O projeto em números</h2>
+  <div class="stat a" style="--t:.9s">
+    <div class="n grad" id="n1">0M</div>
+    <div class="l"><b>supply máximo</b>de tokens</div>
+  </div>
+  <div class="stat a" style="--t:3.2s">
+    <div class="n grad" id="n2">0%</div>
+    <div class="l"><b>bloqueados</b>ou em vesting<div class="bar"><u id="bar"></u></div></div>
+  </div>
+  <div class="note a" style="--t:4s">Dados informados pela equipe do projeto.</div>
+</section>
+
+<!-- 4 · VERCHAIN -->
+<section class="scene b" style="--s:24s;--d:10.5s">
+  <div class="kicker b a">O ecossistema cresce</div>
+  <div class="banner pop" style="--t:.5s"><img src="assets/verchain_banner.png" alt=""></div>
+  <h2 class="a" style="--t:2.4s">Blockchain <span class="grad">Layer 1</span> própria.</h2>
+  <div class="chips">
+    <div class="chip a" style="--t:5s"><i></i>Segurança pós-quântica<small>ML-DSA-65</small></div>
+    <div class="chip a" style="--t:6.2s"><i></i>Lançamento previsto<small>dezembro</small></div>
+  </div>
+</section>
+
+<!-- 5 · Esporte -->
+<section class="scene" style="--s:34.5s;--d:7.5s">
+  <div class="kicker a">Fora das telas</div>
+  <h2 class="a" style="--t:.3s">A marca também está <span class="grad">no esporte.</span></h2>
+  <div class="cards">
+    <div class="card a" style="--t:3s"><span>Patrocinadora</span><strong>Kings League</strong></div>
+    <div class="card a" style="--t:4.6s"><span>Patrocinadora</span><strong>Porsche Cup</strong></div>
+  </div>
+</section>
+
+<!-- 6 · Fechamento -->
+<section class="scene center last" style="--s:42s;--d:7s">
+  <div class="pair">
+    <div class="logo pop"><img src="assets/verem_avatar.png" alt=""></div>
+    <div class="logo vc pop" style="--t:.25s"><img src="assets/verchain_avatar.png" alt=""></div>
+  </div>
+  <h1 class="a" style="--t:.6s">VEREM <span class="grad">+</span> VERCHAIN</h1>
+  <p class="lead a" style="--t:1.6s">Ativos reais, infraestrutura e inovação<br><b>em um só ecossistema.</b></p>
+  <div class="handles a" style="--t:3s">@veremrwa<span>·</span>@ver.chain</div>
+  <div class="disc a" style="--t:3.6s">Conteúdo informativo e publicitário.<br>Não é recomendação de investimento.</div>
+</section>
+
+<div id="cap"></div>
+<div class="progress" id="prog"></div>
+
+<script>
+const DURATION = 49;
+// Legendas: [início, fim, texto] — ajuste os tempos depois de gerar a locução
+const CAPS = [
+  [0.4, 6.0, "E se uma esmeralda de verdade pudesse existir também na blockchain?"],
+  [6.8, 11.0, "Essa é a proposta da VEREM: um projeto de Real World Assets"],
+  [11.0, 13.4, "que conecta esmeraldas reais ao universo cripto,"],
+  [13.4, 16.3, "com foco em certificação, transparência e rastreabilidade."],
+  [16.8, 20.0, "Segundo a equipe, são no máximo cinquenta milhões de tokens,"],
+  [20.0, 23.7, "com noventa e cinco por cento bloqueados ou em vesting."],
+  [24.3, 27.0, "E o ecossistema está crescendo."],
+  [27.0, 30.6, "Em dezembro chega a VERCHAIN: uma blockchain Layer 1 própria,"],
+  [30.6, 34.2, "construída com uma proposta de segurança pós-quântica."],
+  [34.8, 38.0, "Fora das telas, a marca também está no esporte,"],
+  [38.0, 41.7, "como patrocinadora da Kings League e da Porsche Cup."],
+  [42.6, 44.6, "VEREM e VERCHAIN."],
+  [44.6, 48.4, "Ativos reais, infraestrutura e inovação em um só ecossistema."],
+];
+if (new URLSearchParams(location.search).has('nocap')) document.body.classList.add('nocap');
+
+// rede de partículas determinística
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const P = Array.from({length: 54}, () => ({x: rnd()*1080, y: rnd()*1920, a: rnd()*6.28, v: 8 + rnd()*16, r: 2 + rnd()*3, p: rnd()*6.28}));
+const ctx = document.getElementById('net').getContext('2d');
+function drawNet(t){
+  ctx.clearRect(0,0,1080,1920);
+  const mix = Math.min(1, Math.max(0, (t-23)/3)) * (1 - Math.min(1, Math.max(0, (t-41)/2)) * .5); // verde → azul na VERCHAIN
+  const col = `${Math.round(63+(47-63)*mix)},${Math.round(181+(120-181)*mix)},${Math.round(106+(240-106)*mix)}`;
+  const pts = P.map(p => ({x: ((p.x + Math.cos(p.a)*p.v*t) % 1080 + 1080) % 1080, y: ((p.y + Math.sin(p.a)*p.v*t) % 1920 + 1920) % 1920, r: p.r, p: p.p}));
+  for (let i=0;i<pts.length;i++) for (let j=i+1;j<pts.length;j++){
+    const d = Math.hypot(pts[i].x-pts[j].x, pts[i].y-pts[j].y);
+    if (d < 260){ ctx.strokeStyle = `rgba(${col},${(1-d/260)*.32})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(pts[i].x,pts[i].y); ctx.lineTo(pts[j].x,pts[j].y); ctx.stroke(); }
+  }
+  for (const p of pts){ ctx.fillStyle = `rgba(${col},${.45+.3*Math.sin(t*1.5+p.p)})`; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.3); ctx.fill(); }
+}
+const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+const n1 = document.getElementById('n1'), n2 = document.getElementById('n2'), bar = document.getElementById('bar');
+const cap = document.getElementById('cap'), prog = document.getElementById('prog');
+
+window.seek = function(t){
+  document.getAnimations().forEach(a => { a.pause(); a.currentTime = t*1000; });
+  drawNet(t);
+  n1.textContent = Math.round(50*ease((t-17.6)/1.6)) + 'M';
+  const k = ease((t-19.9)/1.8);
+  n2.textContent = Math.round(95*k) + '%'; bar.style.width = (95*k) + '%';
+  const c = CAPS.find(c => t >= c[0] && t < c[1]);
+  cap.innerHTML = c ? `<span>${c[2]}</span>` : '';
+  prog.style.width = (t/DURATION*100) + '%';
+};
+window.DURATION = DURATION;
+// pré-visualização no navegador (o render usa window.seek quadro a quadro)
+if (!new URLSearchParams(location.search).has('render')) {
+  const t0 = performance.now();
+  (function loop(){ window.seek(((performance.now()-t0)/1000) % DURATION); requestAnimationFrame(loop); })();
+}
+</script>
+</body>
+</html>
