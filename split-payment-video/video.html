@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Split Payment — explicativo</title>
+<style>
+  @font-face{font-family:"Bricolage Grotesque";src:url(assets/fonts/BricolageGrotesque-latin.woff2) format("woff2");
+    font-weight:200 800;font-stretch:100%;font-display:block}
+  :root{
+    --bg:#0A0F12; --panel:#121B20; --line:rgba(255,255,255,.12); --ink:#F3F6F1; --mute:#9DABA5;
+    --you:#4BE08C;  /* verde = a parte de quem vende */
+    --tax:#FFB13B;  /* âmbar = a parte do imposto */
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1080px;height:1920px;overflow:hidden;background:var(--bg)}
+  body{font-family:"Inter",sans-serif;color:var(--ink);position:relative}
+  .glow{position:absolute;inset:-200px;
+    background:
+      radial-gradient(820px 700px at 22% 18%, rgba(75,224,140,.17), transparent 68%),
+      radial-gradient(900px 820px at 82% 80%, rgba(255,177,59,.15), transparent 68%);
+    animation:drift 86s linear both}
+  @keyframes drift{from{transform:translate(-60px,-40px)}to{transform:translate(60px,60px)}}
+  .dotgrid{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.10) 2px,transparent 2.5px);
+    background-size:54px 54px;-webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 20%,transparent 78%);mask-image:radial-gradient(ellipse at 50% 45%,#000 20%,transparent 78%)}
+
+  .scene{position:absolute;inset:0;padding:300px 84px 470px;display:flex;flex-direction:column;justify-content:center;
+    opacity:0;animation:scene var(--d) linear both;animation-delay:var(--s)}
+  @keyframes scene{0%{opacity:0}4%{opacity:1}95%{opacity:1}100%{opacity:0}}
+  .last{animation-name:sceneLast}
+  @keyframes sceneLast{0%{opacity:0}5%{opacity:1}100%{opacity:1}}
+
+  .a{opacity:0;animation:up .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--s) + var(--t,0s))}
+  @keyframes up{from{opacity:0;transform:translateY(40px);filter:blur(8px)}to{opacity:1;transform:none;filter:blur(0)}}
+  .pop{opacity:0;animation:pop .9s cubic-bezier(.2,.9,.2,1) both;animation-delay:calc(var(--s) + var(--t,0s))}
+  @keyframes pop{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
+
+  .kicker{display:flex;align-items:center;gap:18px;font:600 30px/1 "Inter",sans-serif;letter-spacing:.26em;text-transform:uppercase;color:var(--mute);margin-bottom:34px}
+  .kicker i{width:34px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--you) 0 62%,transparent 62% 72%,var(--tax) 72%)}
+  h1,h2{font-family:"Bricolage Grotesque","Inter",sans-serif;font-weight:800;letter-spacing:-.03em}
+  h1{font-size:98px;line-height:1.02}
+  h2{font-size:84px;line-height:1.04}
+  .you{color:var(--you)} .tax{color:var(--tax)}
+  .hl{color:var(--tax)}
+  p.lead{font:400 44px/1.3 "Inter",sans-serif;color:var(--mute);margin-top:44px}
+  p.lead b{color:var(--ink);font-weight:600}
+  .note{font:500 28px/1.35 "Inter",sans-serif;color:var(--mute);margin-top:36px}
+  .num{font-family:"Bricolage Grotesque","Inter",sans-serif;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+
+  /* 1 · gancho */
+  .notif{background:var(--panel);border:2px solid var(--line);border-radius:44px;padding:44px 48px 48px;margin-bottom:64px;box-shadow:0 40px 100px rgba(0,0,0,.45)}
+  .nrow{display:flex;justify-content:space-between;align-items:baseline;font:500 38px/1 "Inter",sans-serif;color:var(--mute);padding-bottom:36px;border-bottom:2px solid var(--line)}
+  .nrow b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+  .nbig{padding-top:38px}
+  .nbig span{display:block;font:500 38px/1 "Inter",sans-serif;color:var(--mute);margin-bottom:18px}
+  .nbig strong{display:block;font-size:150px;line-height:.95;color:var(--you)}
+  .ntax{display:inline-flex;align-items:center;gap:18px;margin-top:38px;padding:22px 30px;border-radius:22px;background:rgba(255,177,59,.13);
+    border:2px solid rgba(255,177,59,.45);font:600 36px/1 "Inter",sans-serif;color:var(--tax)}
+  .ntax i{width:16px;height:16px;border-radius:50%;background:var(--tax);flex:none}
+
+  /* 2 · hoje */
+  .today{position:relative;height:620px;margin-top:60px}
+  .cash{position:absolute;left:0;right:0;top:0;height:280px;background:var(--panel);border:2px solid var(--line);border-radius:40px}
+  .lbl{position:absolute;left:38px;top:36px;font:600 30px/1 "Inter",sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+  .bar{position:absolute;left:36px;right:36px;bottom:36px;height:136px;display:flex;gap:8px}
+  .seg{border-radius:22px;display:flex;flex-direction:column;justify-content:center;padding:0 30px;color:#08110C}
+  .seg b{font:800 50px/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em}
+  .seg span{font:600 26px/1 "Inter",sans-serif;margin-top:8px;opacity:.75}
+  .seg.y{flex:4;background:var(--you)}
+  .wrap{flex:1;position:relative}
+  .wrap::after{content:"";position:absolute;inset:0;border:3px dashed rgba(255,177,59,.55);border-radius:22px;opacity:0;
+    animation:fadein .6s ease both;animation-delay:calc(var(--s) + 6.1s)}
+  .seg.t{position:absolute;inset:0;background:var(--tax);padding:0;align-items:center;text-align:center;z-index:2;
+    animation:leave 1.5s cubic-bezier(.5,0,.3,1) both;animation-delay:calc(var(--s) + 5.5s)}
+  .seg.t b{font-size:38px}
+  .seg.t span{font-size:24px}
+  @keyframes leave{0%{transform:none;opacity:1}72%{transform:translateY(372px);opacity:1}100%{transform:translateY(372px);opacity:0}}
+  @keyframes fadein{from{opacity:0}to{opacity:1}}
+  .later{position:absolute;left:0;top:352px;display:flex;align-items:center;gap:20px;font:600 44px/1 "Inter",sans-serif;color:var(--ink)}
+  .later svg{width:56px;height:56px;color:var(--tax)}
+  .drop{position:absolute;left:790px;top:292px;height:172px;border-left:4px dashed rgba(255,177,59,.6)}
+  .gov{position:absolute;right:0;top:476px;width:450px;height:136px;border-radius:30px;border:2px solid rgba(255,177,59,.5);
+    display:flex;align-items:center;justify-content:space-between;padding:0 36px;overflow:hidden}
+  .gov::before{content:"";position:absolute;inset:0;background:rgba(255,177,59,.2);opacity:0;animation:fadein .5s ease both;animation-delay:calc(var(--s) + 6.5s)}
+  .gov span{position:relative;font:600 34px/1 "Inter",sans-serif;color:var(--mute)}
+  .gov b{position:relative;font-size:60px;color:var(--tax)}
+
+  /* 3 · split */
+  .flow{position:relative;height:720px;margin-top:50px}
+  .flow svg{position:absolute;inset:0;width:912px;height:720px;overflow:visible}
+  .flow path{fill:none;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.1s ease-out both;animation-delay:calc(var(--s) + var(--t,0s))}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  .node{position:absolute;background:var(--panel);border:2px solid var(--line);border-radius:34px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+  .node small{font:600 28px/1 "Inter",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+  .node b{font-size:76px;line-height:1;margin-top:14px}
+  .node em{font:600 28px/1 "Inter",sans-serif;font-style:normal;color:var(--mute);margin-top:14px}
+  .node.client{left:176px;width:560px;top:0;height:136px;flex-direction:row;gap:28px}
+  .node.client b{font-size:60px;margin:0}
+  .node.ny{left:0;width:430px;top:520px;height:200px;border-color:rgba(75,224,140,.55);background:rgba(75,224,140,.10)}
+  .node.ng{right:0;width:430px;top:520px;height:200px;border-color:rgba(255,177,59,.55);background:rgba(255,177,59,.10)}
+  .splitter{position:absolute;left:400px;top:250px;width:112px;height:112px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;box-shadow:0 0 0 14px rgba(255,255,255,.07)}
+  .splitter svg{position:static;width:64px;height:64px}
+  .who{position:absolute;left:548px;top:268px;font:600 30px/1.25 "Inter",sans-serif;color:var(--mute)}
+  .who b{display:block;color:var(--ink)}
+
+  /* 4 e 8 · listas */
+  .rows{display:flex;flex-direction:column;gap:24px;margin-top:56px}
+  .row{display:flex;align-items:center;gap:30px;padding:34px 38px;border-radius:30px;background:var(--panel);border:2px solid var(--line);font:600 50px/1.1 "Inter",sans-serif}
+  .row svg{width:60px;height:60px;flex:none;padding:12px;border-radius:50%}
+  .row.no{color:var(--mute)}
+  .row.no span{text-decoration:line-through;text-decoration-thickness:4px;text-decoration-color:rgba(157,171,165,.7)}
+  .row.no svg{background:rgba(255,255,255,.08);color:var(--mute)}
+  .row.yes{border-color:rgba(75,224,140,.55);background:rgba(75,224,140,.10)}
+  .row.yes svg{background:var(--you);color:#08110C}
+
+  /* 5 · créditos */
+  .math{display:flex;flex-direction:column;gap:38px;margin-top:60px}
+  .m label{display:block;font:600 38px/1 "Inter",sans-serif;color:var(--mute);margin-bottom:18px}
+  .m .line{display:flex;align-items:center;gap:30px}
+  .track{flex:1;height:64px;border-radius:18px;background:rgba(255,255,255,.06);overflow:hidden}
+  .track u{display:block;height:100%;width:0;border-radius:18px;animation:grow 1.1s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--s) + var(--t,0s) + .25s)}
+  @keyframes grow{to{width:var(--w)}}
+  .track u.t{background:var(--tax)}
+  .track u.y{background:repeating-linear-gradient(135deg,var(--you) 0 14px,rgba(75,224,140,.55) 14px 28px)}
+  .m b{width:230px;text-align:right;font-size:68px;line-height:1}
+  .m.res{padding-top:38px;border-top:2px solid var(--line)}
+  .m.res label{color:var(--ink)}
+  .m.res b{color:var(--tax);font-size:92px}
+
+  /* 6 · calendário */
+  .tl{position:relative;margin-top:56px;padding-left:76px;display:flex;flex-direction:column;gap:50px}
+  .tl::before{content:"";position:absolute;left:18px;top:14px;bottom:14px;width:4px;border-radius:2px;background:var(--line);transform-origin:top;
+    animation:growy 12s linear both;animation-delay:calc(var(--s) + 1.2s)}
+  @keyframes growy{0%{transform:scaleY(0)}8%,42%{transform:scaleY(.26)}50%,90%{transform:scaleY(.66)}100%{transform:none}}
+  .ev{position:relative}
+  .ev::before{content:"";position:absolute;left:-76px;top:6px;width:40px;height:40px;border-radius:50%;background:var(--bg);border:6px solid var(--you)}
+  .ev.soft::before{border-color:var(--tax);border-style:dashed}
+  .ev time{display:block;font:600 34px/1 "Inter",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--you);margin-bottom:14px}
+  .ev.soft time{color:var(--tax)}
+  .ev strong{display:block;font:800 62px/1.05 "Bricolage Grotesque",sans-serif;letter-spacing:-.025em}
+  .tags{display:flex;flex-wrap:wrap;gap:16px;margin-top:22px}
+  .tag{padding:16px 26px;border-radius:999px;border:2px solid var(--line);background:var(--panel);font:600 32px/1 "Inter",sans-serif}
+  .tag.warn{border-color:rgba(255,177,59,.5);background:rgba(255,177,59,.12);color:var(--tax)}
+
+  /* 7 · dois lados */
+  .side{padding:50px 50px 54px;border-radius:40px;border:2px solid;margin-top:30px}
+  .side span{display:block;font:600 30px/1 "Inter",sans-serif;letter-spacing:.26em;text-transform:uppercase;margin-bottom:26px}
+  .side strong{display:block;font:800 70px/1.05 "Bricolage Grotesque",sans-serif;letter-spacing:-.025em}
+  .side strong + strong{margin-top:22px}
+  .side.sy{border-color:rgba(75,224,140,.55);background:rgba(75,224,140,.10)} .side.sy span{color:var(--you)}
+  .side.st{border-color:rgba(255,177,59,.55);background:rgba(255,177,59,.10)} .side.st span{color:var(--tax)}
+
+  /* 8 · fechamento */
+  .cta{align-self:flex-start;margin-top:50px;padding:34px 44px;border-radius:999px;background:var(--ink);color:var(--bg);font:700 46px/1 "Inter",sans-serif}
+  .disc{font:500 28px/1.35 "Inter",sans-serif;color:var(--mute);margin-top:40px}
+
+  /* legendas */
+  #cap{position:absolute;left:70px;right:70px;bottom:300px;text-align:center;font:600 40px/1.3 "Inter",sans-serif;color:#fff;
+    text-shadow:0 2px 18px rgba(0,0,0,.9)}
+  #cap span{background:rgba(6,10,12,.78);padding:8px 18px;border-radius:12px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  body.nocap #cap{display:none}
+  .progress{position:absolute;left:0;bottom:0;height:8px;background:linear-gradient(90deg,var(--you),var(--tax));width:0}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="dotgrid"></div>
+
+<!-- 1 · Gancho -->
+<section class="scene" style="--s:0s;--d:9s">
+  <div class="kicker a"><i></i>Reforma Tributária</div>
+  <div class="notif pop" style="--t:.2s">
+    <div class="nrow"><span>Você vendeu</span><b>R$&nbsp;1.000,00</b></div>
+    <div class="nbig a" style="--t:2.5s"><span>Caiu na conta</span><strong class="num" id="hook">R$&nbsp;1.000,00</strong></div>
+    <div class="ntax a" style="--t:4s"><i></i>R$&nbsp;200,00 foram direto para o imposto</div>
+  </div>
+  <h1 class="a" style="--t:5.2s">Não é erro do banco.</h1>
+  <h1 class="a" style="--t:6.6s">É o <span class="you">split payment.</span></h1>
+  <div class="note a" style="--t:7s">Valores ilustrativos.</div>
+</section>
+
+<!-- 2 · Como é hoje -->
+<section class="scene" style="--s:9s;--d:8.5s">
+  <div class="kicker a"><i></i>Como é hoje</div>
+  <h2 class="a" style="--t:.2s">A venda entra <span class="hl">inteira</span> no seu caixa.</h2>
+  <div class="today">
+    <div class="cash a" style="--t:1s">
+      <div class="lbl">Seu caixa</div>
+      <div class="bar">
+        <div class="seg y"><b>R$&nbsp;800</b><span>sua parte</span></div>
+        <div class="wrap"><div class="seg t"><b>R$&nbsp;200</b><span>imposto</span></div></div>
+      </div>
+    </div>
+    <div class="drop a" style="--t:5.1s"></div>
+    <div class="later a" style="--t:5.1s">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+      semanas depois
+    </div>
+    <div class="gov a" style="--t:5.1s"><span>Governo</span><b class="num">R$&nbsp;200</b></div>
+  </div>
+</section>
+
+<!-- 3 · Com o split payment -->
+<section class="scene" style="--s:17.5s;--d:13.5s">
+  <div class="kicker a"><i></i>Com o split payment</div>
+  <h2 class="a" style="--t:.2s">O valor se separa <span class="hl">na hora do pagamento.</span></h2>
+  <div class="flow">
+    <svg viewBox="0 0 912 720">
+      <path id="pTrunk" pathLength="1" style="--t:1.2s" d="M456 136 L456 250" stroke="rgba(255,255,255,.28)" stroke-width="10"/>
+      <path id="pYou" pathLength="1" style="--t:4.6s" d="M456 362 C456 460, 215 430, 215 520" stroke="rgba(75,224,140,.38)" stroke-width="16"/>
+      <path id="pGov" pathLength="1" style="--t:4.6s" d="M456 362 C456 460, 697 430, 697 520" stroke="rgba(255,177,59,.42)" stroke-width="7"/>
+      <g id="dots"></g>
+    </svg>
+    <div class="node client a" style="--t:.6s"><small>Cliente paga</small><b class="num">R$&nbsp;1.000</b></div>
+    <div class="splitter pop" style="--t:3.3s">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v6M12 9c0 5-7 4-7 12M12 9c0 5 7 4 7 12"/></svg>
+    </div>
+    <div class="who a" style="--t:3.5s"><b>Quem processa</b>o pagamento separa</div>
+    <div class="node ny a" style="--t:7s"><small>Você</small><b class="num you">R$&nbsp;800</b><em>na sua conta</em></div>
+    <div class="node ng a" style="--t:9.2s"><small>Governo</small><b class="num tax">R$&nbsp;200</b><em>CBS + IBS</em></div>
+  </div>
+</section>
+
+<!-- 4 · O que muda de verdade -->
+<section class="scene" style="--s:31s;--d:9s">
+  <div class="kicker a"><i></i>Para não confundir</div>
+  <h2 class="a" style="--t:.1s">O que muda <span class="hl">de verdade?</span></h2>
+  <div class="rows">
+    <div class="row no a" style="--t:.5s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Imposto novo</span></div>
+    <div class="row no a" style="--t:2.1s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Alíquota maior</span></div>
+    <div class="row yes a" style="--t:4.2s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>O caminho do dinheiro</span></div>
+  </div>
+  <p class="lead a" style="--t:5.6s">O imposto <b>deixa de passar pelo seu caixa.</b></p>
+</section>
+
+<!-- 5 · Créditos -->
+<section class="scene" style="--s:40s;--d:10.5s">
+  <div class="kicker a"><i></i>Modelo padrão</div>
+  <h2 class="a" style="--t:.2s">E os seus <span class="you">créditos?</span></h2>
+  <div class="math">
+    <div class="m a" style="--t:1.6s"><label>Imposto da venda</label>
+      <div class="line"><div class="track"><u class="t" style="--w:100%"></u></div><b class="num">R$&nbsp;200</b></div></div>
+    <div class="m a" style="--t:6s"><label>Menos os seus créditos</label>
+      <div class="line"><div class="track"><u class="y" style="--w:60%"></u></div><b class="num you">R$&nbsp;120</b></div></div>
+    <div class="m res a" style="--t:8s"><label>Retido no pagamento</label>
+      <div class="line"><div class="track"><u class="t" style="--w:40%"></u></div><b class="num">R$&nbsp;80</b></div></div>
+  </div>
+  <div class="note a" style="--t:2.6s">Consulta em tempo real ao sistema do Fisco. Valores ilustrativos.</div>
+</section>
+
+<!-- 6 · Calendário -->
+<section class="scene" style="--s:50.5s;--d:17.5s">
+  <div class="kicker a"><i></i>Calendário</div>
+  <h2 class="a" style="--t:.2s">Quando <span class="hl">começa?</span></h2>
+  <div class="tl">
+    <div class="ev a" style="--t:1.8s"><time>1º de janeiro de 2027</time><strong>CBS entra em vigor</strong></div>
+    <div class="ev a" style="--t:6.4s"><time>Ao longo de 2027</time><strong>Split payment aos poucos</strong>
+      <div class="tags"><span class="tag a" style="--t:8.8s">opcional</span><span class="tag a" style="--t:10.2s">só entre empresas</span></div></div>
+    <div class="ev soft a" style="--t:12.4s"><time class="a" style="--t:15s">Previsão: 2028</time><strong>Obrigatoriedade</strong>
+      <div class="tags"><span class="tag warn">ainda sem data oficial</span></div></div>
+  </div>
+  <div class="note a" style="--t:3s">Fonte: Receita Federal. O cronograma pode mudar.</div>
+</section>
+
+<!-- 7 · Os dois lados -->
+<section class="scene" style="--s:68s;--d:8.5s">
+  <div class="kicker a"><i></i>Os dois lados</div>
+  <div class="side sy a" style="--t:.3s"><span>A promessa</span><strong>Menos sonegação</strong><strong class="a" style="--t:2.2s">Crédito garantido para quem compra</strong></div>
+  <div class="side st a" style="--t:4.8s"><span>O alerta</span><strong>Capital de giro de quem vende</strong></div>
+</section>
+
+<!-- 8 · Fechamento -->
+<section class="scene last" style="--s:76.5s;--d:9.5s">
+  <div class="kicker a"><i></i>Para se preparar</div>
+  <h2 class="a" style="--t:.2s">Revise <span class="hl">desde já</span></h2>
+  <div class="rows">
+    <div class="row yes a" style="--t:1.4s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Fluxo de caixa</span></div>
+    <div class="row yes a" style="--t:2.7s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Preços</span></div>
+    <div class="row yes a" style="--t:3.8s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Contratos</span></div>
+  </div>
+  <div class="cta a" style="--t:5s">Converse com o seu contador</div>
+  <div class="disc a" style="--t:5.8s">Conteúdo informativo. As regras ainda estão em implementação e podem mudar.</div>
+</section>
+
+<div id="cap"></div>
+<div class="progress" id="prog"></div>
+
+<script>
+const DURATION = 86;
+// Legendas: [início, fim, texto] — ajuste os tempos depois de gerar a locução
+const CAPS = [
+  [0.4, 2.4, "Imagine vender mil reais"],
+  [2.4, 5.0, "e ver só oitocentos caírem na conta."],
+  [5.2, 6.6, "Não é erro do banco."],
+  [6.6, 8.8, "É o split payment, da Reforma Tributária."],
+  [9.3, 11.8, "Hoje, o valor da venda entra inteiro no seu caixa,"],
+  [11.8, 13.8, "com o imposto junto."],
+  [14.1, 17.2, "Você só paga esse imposto semanas depois."],
+  [17.8, 20.6, "Com o split payment, no momento do pagamento,"],
+  [20.6, 24.4, "quem processa o pagamento separa o valor em duas partes:"],
+  [24.4, 26.6, "a sua vai para a sua conta,"],
+  [26.6, 30.7, "e a do imposto, CBS e IBS, vai direto para o governo."],
+  [31.3, 35.0, "Não é um imposto novo e não muda a alíquota."],
+  [35.2, 36.5, "Muda o caminho:"],
+  [36.5, 39.8, "o dinheiro do imposto deixa de passar pelo seu caixa."],
+  [40.3, 41.5, "E os créditos?"],
+  [41.5, 46.0, "No modelo padrão, o sistema consulta em tempo real o que ainda é devido,"],
+  [46.0, 48.0, "já descontando seus créditos,"],
+  [48.0, 50.2, "e retém só a diferença."],
+  [50.8, 52.1, "Quando começa?"],
+  [52.3, 56.7, "A CBS entra em vigor em 1º de janeiro de 2027."],
+  [56.9, 58.9, "Já o split chega aos poucos:"],
+  [58.9, 62.7, "ao longo de 2027, opcional e só entre empresas."],
+  [62.9, 65.5, "A obrigatoriedade ainda não tem data oficial."],
+  [65.5, 67.6, "A previsão é 2028."],
+  [68.3, 70.2, "A promessa é menos sonegação"],
+  [70.2, 72.6, "e crédito garantido para quem compra."],
+  [72.8, 76.2, "O alerta é o capital de giro de quem vende."],
+  [76.8, 79.0, "Então revise desde já seu fluxo de caixa,"],
+  [79.0, 81.4, "seus preços e seus contratos,"],
+  [81.5, 83.8, "e converse com o seu contador."],
+];
+if (new URLSearchParams(location.search).has('nocap')) document.body.classList.add('nocap');
+
+const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+const brl = v => { const [i, d] = v.toFixed(2).split('.'); return 'R$ ' + i.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + d; };
+const hook = document.getElementById('hook'), cap = document.getElementById('cap'), prog = document.getElementById('prog');
+
+// bolinhas que percorrem os caminhos do diagrama (cena 3)
+const S3 = 17.5, NS = 'http://www.w3.org/2000/svg', layer = document.getElementById('dots');
+function stream(id, n, color, r, start, period){
+  const path = document.getElementById(id), len = path.getTotalLength();
+  const cs = Array.from({length: n}, () => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', r); c.setAttribute('fill', color); layer.appendChild(c); return c; });
+  return tau => cs.forEach((c, i) => {
+    const x = (tau - start) / period - i / n;
+    if (x < 0) { c.setAttribute('opacity', 0); return; }
+    const f = x % 1, p = path.getPointAtLength(len * f);
+    c.setAttribute('cx', p.x); c.setAttribute('cy', p.y);
+    c.setAttribute('opacity', Math.min(1, f / .12, (1 - f) / .12));
+  });
+}
+const streams = [
+  stream('pTrunk', 2, '#F3F6F1', 11, 1.9, 1.3),
+  stream('pYou', 4, '#4BE08C', 13, 6.4, 1.9),
+  stream('pGov', 2, '#FFB13B', 10, 8.7, 1.9),
+];
+
+window.seek = function(t){
+  document.getAnimations().forEach(a => { a.pause(); a.currentTime = t * 1000; });
+  hook.textContent = brl(1000 - 200 * ease((t - 3.0) / 1.2));
+  streams.forEach(s => s(t - S3));
+  const c = CAPS.find(c => t >= c[0] && t < c[1]);
+  cap.innerHTML = c ? `<span>${c[2]}</span>` : '';
+  prog.style.width = (t / DURATION * 100) + '%';
+};
+window.DURATION = DURATION;
+// pré-visualização no navegador (o render usa window.seek quadro a quadro)
+if (!new URLSearchParams(location.search).has('render')) {
+  const t0 = performance.now();
+  (function loop(){ window.seek(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })();
+}
+</script>
+</body>
+</html>
